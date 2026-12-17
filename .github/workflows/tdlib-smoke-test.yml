@@ -1,0 +1,22 @@
+name: TDLib workflow smoke test
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - ".github/workflows/tdlib-smoke-test.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  smoke-test:
+    name: Verify Actions runner
+    runs-on: ubuntu-latest
+    steps:
+      - name: Confirm workflow execution
+        run: |
+          echo "GitHub Actions runner started successfully."
+          echo "This is only a diagnostic test; no application files are changed."

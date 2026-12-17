@@ -1,0 +1,117 @@
+name: Build official TDLib for Android
+
+# Legacy workflow retained for reference; the maintained v2 workflow handles automatic builds.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-tdlib:
+    name: Build TDLib (${{ matrix.abi }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      matrix:
+        abi:
+          - arm64-v8a
+          - armeabi-v7a
+    steps:
+      - name: Checkout Fadfada Telegram
+        uses: actions/checkout@v4
+
+      - name: Checkout official TDLib source
+        uses: actions/checkout@v4
+        with:
+          repository: tdlib/td
+          ref: master
+          path: tdlib-source
+
+      - name: Prepare single-ABI Android build
+        working-directory: tdlib-source/example/android
+        env:
+          ANDROID_ABI: ${{ matrix.abi }}
+        run: |
+          python3 - <<'PY'
+          import os
+          from pathlib import Path
+
+          abi = os.environ["ANDROID_ABI"]
+          openssl = Path("build-openssl.sh")
+          text = openssl.read_text()
+          old = "for ABI in arm64-v8a armeabi-v7a x86_64 x86 ; do"
+          new = f"for ABI in {abi} ; do"
+          if old not in text:
+              raise SystemExit("Could not locate official OpenSSL ABI loop; refusing to patch.")
+          openssl.write_text(text.replace(old, new, 1))
+
+          tdlib = Path("build-tdlib.sh")
+          text = tdlib.read_text()
+          old = 'ABIS=${7:-"arm64-v8a armeabi-v7a x86_64 x86"}'
+          new = 'ABIS=${7:-"' + abi + '"}'
+          if old not in text:
+              raise SystemExit("Could not locate official TDLib ABI default; refusing to patch.")
+          tdlib.write_text(text.replace(old, new, 1))
+          PY
+
+      - name: Build TDLib for ${{ matrix.abi }}
+        env:
+          ANDROID_ABI: ${{ matrix.abi }}
+        run: |
+          mkdir -p tdlib-artifacts
+          docker build \
+            --build-arg TDLIB_INTERFACE=Java \
+            --build-arg ANDROID_ABIS="$ANDROID_ABI" \
+            --output ./tdlib-artifacts \
+            ./tdlib-source/example/android
+
+      - name: Verify ABI archive
+        env:
+          ANDROID_ABI: ${{ matrix.abi }}
+        run: |
+          test -s tdlib-artifacts/tdlib.zip
+          unzip -l tdlib-artifacts/tdlib.zip | grep -q "$ANDROID_ABI/"
+
+      - name: Upload single-ABI archive
+        uses: actions/upload-artifact@v4
+        with:
+          name: tdlib-abi-${{ matrix.abi }}
+          path: tdlib-artifacts/tdlib.zip
+          if-no-files-found: error
+          retention-days: 14
+
+  combine-tdlib:
+    name: Combine Android ABI archives
+    needs: build-tdlib
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Download ABI archives
+        uses: actions/download-artifact@v4
+        with:
+          pattern: tdlib-abi-*
+          path: downloaded
+          merge-multiple: false
+
+      - name: Combine and verify TDLib archive
+        run: |
+          set -euo pipefail
+          mkdir combined
+          test -s downloaded/tdlib-abi-arm64-v8a/tdlib.zip
+          test -s downloaded/tdlib-abi-armeabi-v7a/tdlib.zip
+          unzip -oq downloaded/tdlib-abi-arm64-v8a/tdlib.zip -d combined
+          unzip -oq downloaded/tdlib-abi-armeabi-v7a/tdlib.zip -d combined
+          (cd combined && zip -qr ../tdlib.zip .)
+          unzip -l tdlib.zip | grep -q 'arm64-v8a/'
+          unzip -l tdlib.zip | grep -q 'armeabi-v7a/'
+          test -s tdlib.zip
+
+      - name: Upload combined TDLib Android Java archive
+        uses: actions/upload-artifact@v4
+        with:
+          name: tdlib-android-java
+          path: tdlib.zip
+          if-no-files-found: error
+          retention-days: 14
