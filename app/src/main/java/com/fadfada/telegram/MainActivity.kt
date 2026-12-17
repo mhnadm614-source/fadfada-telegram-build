@@ -59,14 +59,20 @@ private val ink = Color(0xFF17212B)
 private val muted = Color(0xFF7D8B99)
 
 class MainActivity : ComponentActivity() {
+    private fun allowAppWindowCapture() {
+        window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-
-        // Allow screenshots and screen recording throughout this app.
-        // This does not bypass Telegram's own protected-content restrictions.
-        window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
-
+        allowAppWindowCapture()
         setContent { FadfadaApp() }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        // Re-apply the app's screenshot policy whenever its only Activity resumes.
+        allowAppWindowCapture()
     }
 }
 
