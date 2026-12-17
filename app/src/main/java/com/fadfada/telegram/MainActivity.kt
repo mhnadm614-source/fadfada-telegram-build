@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.ComponentName
 import android.content.pm.PackageManager
 import android.os.Bundle
+import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.compose.BackHandler
@@ -60,6 +61,11 @@ private val muted = Color(0xFF7D8B99)
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+
+        // Allow screenshots and screen recording throughout this app.
+        // This does not bypass Telegram's own protected-content restrictions.
+        window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
+
         setContent { FadfadaApp() }
     }
 }
