@@ -2,6 +2,9 @@ name: Build Android APK
 
 # APK packaging is manual until the Telegram client integration and release checks are complete.
 on:
+  pull_request:
+    branches:
+      - main
   workflow_dispatch:
 
 permissions:
