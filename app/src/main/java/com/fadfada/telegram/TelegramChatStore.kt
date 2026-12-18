@@ -42,7 +42,7 @@ internal object TelegramChatStore {
                 DeletedMessageRecord(fields[0].toLong(), fields[1].toLong(), fields[2].toInt(),
                     fields[3].toBoolean(), fields.getOrNull(4)?.toBoolean() ?: false)
             }.getOrNull()
-        }.takeLast(2000).toList()
+        }.toList().takeLast(2000)
 
     private fun loadDeletedMessagesForAccount(accountId: Long) {
         val context = appContext ?: return
