@@ -57,6 +57,15 @@ android {
     buildFeatures {
         compose = true
     }
+
+    // TDLib is supplied by the dedicated workflow, not committed as large binaries.
+    // This keeps ordinary local source builds usable before the SDK bundle is present.
+    sourceSets.getByName("main").apply {
+        val tdlibJava = rootProject.file("tdlib-sdk/tdlib/java")
+        val tdlibNative = rootProject.file("tdlib-sdk/tdlib/libs")
+        if (tdlibJava.isDirectory) java.srcDir(tdlibJava)
+        if (tdlibNative.isDirectory) jniLibs.srcDir(tdlibNative)
+    }
 }
 
 dependencies {
