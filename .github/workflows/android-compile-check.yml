@@ -3,7 +3,7 @@ name: Android source compile check
 on:
   push:
     branches:
-      - main
+      - '**'
   pull_request:
     branches:
       - main

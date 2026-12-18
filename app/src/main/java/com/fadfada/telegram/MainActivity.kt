@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.ComponentName
 import android.content.pm.PackageManager
 import android.os.Bundle
+import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.compose.BackHandler
@@ -58,9 +59,20 @@ private val ink = Color(0xFF17212B)
 private val muted = Color(0xFF7D8B99)
 
 class MainActivity : ComponentActivity() {
+    private fun allowAppWindowCapture() {
+        window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        allowAppWindowCapture()
         setContent { FadfadaApp() }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        // Re-apply the app's screenshot policy whenever its only Activity resumes.
+        allowAppWindowCapture()
     }
 }
 
