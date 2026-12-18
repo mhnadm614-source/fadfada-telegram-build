@@ -11,6 +11,7 @@ on:
 
 permissions:
   contents: read
+  actions: read
 
 jobs:
   compile:
@@ -49,5 +50,43 @@ jobs:
           echo "ANDROID_HOME=$ANDROID_HOME"
           test -d "$ANDROID_HOME/platforms/android-35"
 
+      - name: Locate latest successful TDLib SDK build
+        id: tdlib-run
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const { data } = await github.rest.actions.listWorkflowRuns({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              workflow_id: 'tdlib-android-build-v2.yml',
+              status: 'success',
+              per_page: 20
+            });
+            const run = data.workflow_runs.find(item => item.head_branch === 'main' && item.conclusion === 'success');
+            if (!run) throw new Error('No successful TDLib Android build on main was found.');
+            const { data: artifacts } = await github.rest.actions.listWorkflowRunArtifacts({
+              owner: context.repo.owner, repo: context.repo.repo, run_id: run.id
+            });
+            if (!artifacts.artifacts.some(item => item.name === 'tdlib-android-java' && !item.expired)) {
+              throw new Error('The latest successful TDLib build has no tdlib-android-java artifact.');
+            }
+            core.setOutput('run-id', String(run.id));
+      - name: Download official TDLib SDK artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: tdlib-android-java
+          path: tdlib-artifact
+          run-id: ${{ steps.tdlib-run.outputs.run-id }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Install and verify TDLib Java and native libraries
+        run: |
+          set -euo pipefail
+          test -s tdlib-artifact/tdlib.zip
+          mkdir -p tdlib-sdk
+          unzip -q tdlib-artifact/tdlib.zip -d tdlib-sdk
+          test -s tdlib-sdk/tdlib/java/org/drinkless/tdlib/Client.java
+          test -s tdlib-sdk/tdlib/java/org/drinkless/tdlib/TdApi.java
+          test -s tdlib-sdk/tdlib/libs/arm64-v8a/libtdjni.so
+          test -s tdlib-sdk/tdlib/libs/armeabi-v7a/libtdjni.so
       - name: Compile Kotlin sources only
         run: gradle :app:compileDebugKotlin --no-daemon --stacktrace
