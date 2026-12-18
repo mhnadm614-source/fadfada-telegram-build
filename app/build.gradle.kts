@@ -61,6 +61,14 @@ android {
     buildFeatures {
         compose = true
     }
+
+    // Load the generated official TDLib SDK bundle when CI supplies it.
+    sourceSets.getByName("main").apply {
+        val tdlibJava = rootProject.file("tdlib-sdk/tdlib/java")
+        val tdlibNative = rootProject.file("tdlib-sdk/tdlib/libs")
+        if (tdlibJava.isDirectory) java.srcDir(tdlibJava)
+        if (tdlibNative.isDirectory) jniLibs.srcDir(tdlibNative)
+    }
 }
 
 dependencies {
