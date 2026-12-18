@@ -1,0 +1,76 @@
+name: Package Android app with TDLib
+
+on:
+  workflow_run:
+    workflows:
+      - TDLib Android build v2
+    types:
+      - completed
+
+permissions:
+  actions: read
+  contents: read
+
+jobs:
+  package:
+    if: ${{ github.event.workflow_run.conclusion == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout app source from the TDLib build commit
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+
+      - name: Download the TDLib Java and native bundle from the completed run
+        uses: actions/download-artifact@v4
+        with:
+          name: tdlib-android-java
+          path: tdlib-artifact
+          run-id: ${{ github.event.workflow_run.id }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Install and verify TDLib SDK bundle
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -s tdlib-artifact/tdlib.zip
+          mkdir -p tdlib-sdk
+          unzip -q tdlib-artifact/tdlib.zip -d tdlib-sdk
+          test -s tdlib-sdk/tdlib/java/org/drinkless/tdlib/Client.java
+          test -s tdlib-sdk/tdlib/java/org/drinkless/tdlib/TdApi.java
+          test -s tdlib-sdk/tdlib/libs/arm64-v8a/libtdjni.so
+          test -s tdlib-sdk/tdlib/libs/armeabi-v7a/libtdjni.so
+          echo "TDLib Java API and both Android ABIs are present."
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools
+
+      - name: Install Android platform and build tools
+        run: |
+          yes | sdkmanager --licenses
+          sdkmanager "platforms;android-35" "build-tools;35.0.0"
+
+      - name: Set up Gradle 8.9
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Compile and package debug APK with TDLib
+        run: gradle :app:assembleDebug --no-daemon --stacktrace
+
+      - name: Upload TDLib-enabled debug APK for engineering verification
+        uses: actions/upload-artifact@v4
+        with:
+          name: fadfada-telegram-tdlib-integration-debug
+          path: app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 14
