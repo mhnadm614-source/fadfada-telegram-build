@@ -21,8 +21,12 @@ android {
         applicationId = "com.fadfada.telegram"
         minSdk = 26
         targetSdk = 35
-        versionCode = 4
-        versionName = "0.4"
+        versionCode = 5
+        versionName = "0.5.0"
+
+        ndk {
+            abiFilters += listOf("arm64-v8a", "armeabi-v7a")
+        }
     }
 
     signingConfigs {
@@ -57,9 +61,25 @@ android {
     buildFeatures {
         compose = true
     }
+
+    // Load the generated official TDLib SDK bundle when CI supplies it.
+    sourceSets.getByName("main").apply {
+        val tdlibJava = rootProject.file("tdlib-sdk/tdlib/java")
+        val tdlibNative = rootProject.file("tdlib-sdk/tdlib/libs")
+        if (tdlibJava.isDirectory) java.srcDir(tdlibJava)
+        if (tdlibNative.isDirectory) jniLibs.srcDir(tdlibNative)
+    }
 }
 
 dependencies {
+    implementation("androidx.core:core:1.13.1")
+    implementation("com.google.mlkit:translate:17.0.3")
+    implementation("com.google.mlkit:language-id:17.0.6")
+    implementation("androidx.camera:camera-camera2:1.4.2")
+    implementation("androidx.camera:camera-lifecycle:1.4.2")
+    implementation("androidx.camera:camera-view:1.4.2")
+    implementation("androidx.lifecycle:lifecycle-runtime-compose:2.8.7")
+    implementation("androidx.annotation:annotation:1.4.0")
     implementation(platform("androidx.compose:compose-bom:2024.10.01"))
     implementation("androidx.activity:activity-compose:1.9.3")
     implementation("androidx.compose.ui:ui")
