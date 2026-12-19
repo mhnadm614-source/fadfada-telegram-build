@@ -4,6 +4,8 @@ plugins {
     id("org.jetbrains.kotlin.plugin.compose")
 }
 
+import org.gradle.api.tasks.Copy
+
 val androidKeystorePath = System.getenv("ANDROID_KEYSTORE_PATH")
 val androidKeyAlias = System.getenv("ANDROID_KEY_ALIAS")
 val androidKeyPassword = System.getenv("ANDROID_KEY_PASSWORD")
@@ -12,6 +14,28 @@ val hasReleaseSigning = !androidKeystorePath.isNullOrBlank() &&
     !androidKeyAlias.isNullOrBlank() &&
     !androidKeyPassword.isNullOrBlank() &&
     !androidStorePassword.isNullOrBlank()
+
+val tdlibArchive = layout.projectDirectory.file("libs/tdlib.zip")
+val generatedTdlibJava = layout.buildDirectory.dir("generated/tdlib/java")
+val generatedTdlibJni = layout.buildDirectory.dir("generated/tdlib/jniLibs")
+
+val prepareTdlibJava by tasks.registering(Copy::class) {
+    from(zipTree(tdlibArchive)) {
+        include("tdlib/java/**/*.java")
+        eachFile { path = path.removePrefix("tdlib/java/") }
+        includeEmptyDirs = false
+    }
+    into(generatedTdlibJava)
+}
+
+val prepareTdlibNative by tasks.registering(Copy::class) {
+    from(zipTree(tdlibArchive)) {
+        include("tdlib/libs/**/*.so")
+        eachFile { path = path.removePrefix("tdlib/libs/") }
+        includeEmptyDirs = false
+    }
+    into(generatedTdlibJni)
+}
 
 android {
     namespace = "com.fadfada.telegram"
@@ -45,6 +69,13 @@ android {
         }
     }
 
+    sourceSets {
+        getByName("main") {
+            java.srcDir(generatedTdlibJava)
+            jniLibs.srcDir(generatedTdlibJni)
+        }
+    }
+
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
@@ -56,6 +87,12 @@ android {
 
     buildFeatures {
         compose = true
+    }
+}
+
+if (tdlibArchive.asFile.exists()) {
+    tasks.named("preBuild").configure {
+        dependsOn(prepareTdlibJava, prepareTdlibNative)
     }
 }
 
