@@ -672,15 +672,21 @@ private fun ChatsScreen(modifier: Modifier, filter: String, query: String, prima
                         val message = entry.message
                         val record = entry.deleted
                         if (message != null) {
-                            Row(Modifier.fillMaxWidth(), horizontalArrangement = if (message.isOutgoing) Arrangement.End else Arrangement.Start) {
+                            // Channel posts are authored by the channel, even when TDLib marks
+                            // them as outgoing for the currently connected account.
+                            val appearsAsOwnMessage = message.isOutgoing && !message.isChannelPost
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = if (appearsAsOwnMessage) Arrangement.End else Arrangement.Start) {
                                 Surface(
-                                    color = if (message.isOutgoing) primary.copy(alpha = .14f) else MaterialTheme.colorScheme.surface,
+                                    color = if (appearsAsOwnMessage) primary.copy(alpha = .14f) else MaterialTheme.colorScheme.surface,
                                     shape = RoundedCornerShape(16.dp)
                                 ) {
                                     Column(
                                         Modifier.widthIn(max = 300.dp).padding(horizontal = 11.dp, vertical = 9.dp),
                                         verticalArrangement = Arrangement.spacedBy(7.dp)
                                     ) {
+                                        if (message.isChannelPost) {
+                                            Text("منشور قناة", color = muted, fontSize = 10.sp, fontWeight = FontWeight.Medium)
+                                        }
                                         val messageText = TelegramChatStore.messageText(message)
                                         if (messageText.isNotBlank()) {
                                             SelectionContainer {
