@@ -51,13 +51,9 @@ jobs:
           if old not in text:
               raise SystemExit("Could not locate TDLib ABI default.")
           tdlib.write_text(text.replace(old, new, 1))
-
-          # The upstream Dockerfile clones TDLib again inside the image.
-          # Patch that cloned script too, so it builds only this matrix ABI.
           dockerfile = Path("Dockerfile")
           docker_text = dockerfile.read_text()
           docker_text = docker_text.replace('ARG TDLIB_INTERFACE=Java', 'ARG TDLIB_INTERFACE=Java\nARG ANDROID_ABIS="arm64-v8a armeabi-v7a"', 1)
-          # GitHub API cache-busting ADD can return 403 on hosted runners.
           docker_text = docker_text.replace('ADD "https://api.github.com/repos/tdlib/td/git/refs/heads/master" version.json\n', "", 1)
           old = 'RUN td/example/android/build-tdlib.sh SDK "$ANDROID_NDK_VERSION" openssl "$ANDROID_STL" "$TDLIB_INTERFACE" && rm -rf td/example/android/build-*'
           new = 'RUN sed -i "s|^ABIS=.*|ABIS=${ANDROID_ABIS}|" td/example/android/build-tdlib.sh && td/example/android/build-tdlib.sh SDK "$ANDROID_NDK_VERSION" openssl "$ANDROID_STL" "$TDLIB_INTERFACE" && rm -rf td/example/android/build-*'
@@ -94,11 +90,14 @@ jobs:
           retention-days: 14
 
   combine-tdlib:
-    name: Combine Android ABI archives
+    name: Combine TDLib and compile Android app integration
     needs: build-tdlib
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 30
     steps:
+      - name: Checkout Fadfada Android app
+        uses: actions/checkout@v4
+
       - name: Download ABI archives
         uses: actions/download-artifact@v4
         with:
@@ -117,7 +116,35 @@ jobs:
           (cd combined && zip -qr ../tdlib.zip .)
           unzip -l tdlib.zip | grep -q 'arm64-v8a/'
           unzip -l tdlib.zip | grep -q 'armeabi-v7a/'
+          unzip -l tdlib.zip | grep -q 'tdlib/java/org/drinkless/tdlib/Client.java'
+          unzip -l tdlib.zip | grep -q 'tdlib/java/org/drinkless/tdlib/TdApi.java'
           test -s tdlib.zip
+          mkdir -p app/libs
+          cp tdlib.zip app/libs/tdlib.zip
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools
+
+      - name: Install Android platform and build tools
+        run: |
+          yes | sdkmanager --licenses
+          sdkmanager "platforms;android-35" "build-tools;35.0.0"
+
+      - name: Set up Gradle 8.9
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Compile app with extracted TDLib Java and native libraries
+        run: gradle :app:compileDebugKotlin --no-daemon --stacktrace
 
       - name: Upload combined TDLib Android Java archive
         uses: actions/upload-artifact@v4
