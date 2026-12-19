@@ -1728,7 +1728,7 @@ private fun ContactsScreen(modifier: Modifier, onOpen: (TelegramContactItem) -> 
             Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(24.dp)) {
                     Icon(
-                        if (query.isBlank()) Icons.Default.Contacts else Icons.Default.SearchOff,
+                        if (query.isBlank()) Icons.Default.Contacts else Icons.Default.Search,
                         null,
                         tint = MaterialTheme.colorScheme.primary,
                         modifier = Modifier.size(42.dp)
