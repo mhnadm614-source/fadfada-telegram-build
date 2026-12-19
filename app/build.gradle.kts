@@ -1,10 +1,10 @@
+import org.gradle.api.tasks.Copy
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
     id("org.jetbrains.kotlin.plugin.compose")
 }
-
-import org.gradle.api.tasks.Copy
 
 val androidKeystorePath = System.getenv("ANDROID_KEYSTORE_PATH")
 val androidKeyAlias = System.getenv("ANDROID_KEY_ALIAS")
