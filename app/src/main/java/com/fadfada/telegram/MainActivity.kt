@@ -11,6 +11,7 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -25,6 +26,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
@@ -261,27 +263,44 @@ private fun FadfadaHome(
             }
         }
     ) { padding ->
+        val pageModifier = Modifier
+            .padding(padding)
+            .pointerInput(mainTab) {
+                var dragDistance = 0f
+                detectHorizontalDragGestures(
+                    onHorizontalDrag = { change, amount ->
+                        dragDistance += amount
+                        change.consume()
+                    },
+                    onDragEnd = {
+                        if (dragDistance < -90f) mainTab = (mainTab + 1).coerceAtMost(3)
+                        if (dragDistance > 90f) mainTab = (mainTab - 1).coerceAtLeast(0)
+                        dragDistance = 0f
+                    },
+                    onDragCancel = { dragDistance = 0f }
+                )
+            }
         when (mainTab) {
             0 -> ChatsScreen(
-                Modifier.padding(padding),
+                pageModifier,
                 filter = filter,
                 query = search,
                 primary = selectedTheme.primary
             )
             1 -> EmptyFeatureScreen(
-                Modifier.padding(padding),
+                pageModifier,
                 Icons.Default.Contacts,
                 "جهات الاتصال",
                 "ستظهر جهات اتصالك هنا بعد ربط حساب Telegram."
             )
             2 -> EmptyFeatureScreen(
-                Modifier.padding(padding),
+                pageModifier,
                 Icons.Default.Call,
                 "المكالمات",
                 "سجل المكالمات سيظهر هنا بعد تفعيل الاتصال بحساب Telegram."
             )
             else -> SettingsScreen(
-                Modifier.padding(padding),
+                pageModifier,
                 dark,
                 onToggleDark,
                 selectedTheme,
