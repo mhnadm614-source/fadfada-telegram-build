@@ -465,16 +465,109 @@ private fun EmptyFeatureScreen(
     title: String,
     description: String
 ) {
-    Box(modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-        Column(Modifier.padding(34.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            Box(
-                Modifier.size(100.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primary.copy(alpha = .10f)),
-                contentAlignment = Alignment.Center
-            ) { Icon(icon, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(44.dp)) }
-            Spacer(Modifier.height(20.dp))
-            Text(title, fontSize = 21.sp, fontWeight = FontWeight.Bold)
-            Spacer(Modifier.height(8.dp))
-            Text(description, textAlign = TextAlign.Center, color = muted, fontSize = 13.sp, lineHeight = 21.sp)
+    LazyColumn(
+        modifier = modifier.fillMaxSize(),
+        contentPadding = PaddingValues(horizontal = 18.dp, vertical = 20.dp),
+        verticalArrangement = Arrangement.spacedBy(15.dp)
+    ) {
+        item {
+            Text(title, fontSize = 25.sp, fontWeight = FontWeight.Bold)
+            Text("فضفضة تلجرام", color = muted, fontSize = 12.sp)
+        }
+        item {
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(24.dp),
+                color = MaterialTheme.colorScheme.surface,
+                tonalElevation = 2.dp
+            ) {
+                Column(
+                    Modifier.fillMaxWidth().padding(22.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(13.dp)
+                ) {
+                    Box(
+                        Modifier.size(86.dp).clip(RoundedCornerShape(28.dp))
+                            .background(Brush.linearGradient(listOf(
+                                MaterialTheme.colorScheme.primary.copy(alpha = .18f),
+                                MaterialTheme.colorScheme.secondary.copy(alpha = .12f)
+                            ))),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(icon, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(39.dp))
+                    }
+                    Surface(
+                        shape = RoundedCornerShape(30.dp),
+                        color = MaterialTheme.colorScheme.error.copy(alpha = .09f)
+                    ) {
+                        Row(
+                            Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(7.dp)
+                        ) {
+                            Box(Modifier.size(7.dp).clip(CircleShape).background(MaterialTheme.colorScheme.error))
+                            Text("بانتظار ربط الحساب", color = MaterialTheme.colorScheme.error, fontSize = 11.sp, fontWeight = FontWeight.Medium)
+                        }
+                    }
+                    Text(title, fontSize = 20.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+                    Text(description, textAlign = TextAlign.Center, color = muted, fontSize = 13.sp, lineHeight = 21.sp)
+                }
+            }
+        }
+        item {
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(17.dp),
+                color = MaterialTheme.colorScheme.primary.copy(alpha = .07f)
+            ) {
+                Row(Modifier.padding(15.dp), verticalAlignment = Alignment.Top) {
+                    Icon(Icons.Default.Info, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(19.dp))
+                    Spacer(Modifier.width(10.dp))
+                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text("هذه المساحة جاهزة للبيانات الحقيقية", fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                        Text(
+                            "لن نعرض جهات اتصال أو سجلات مكالمات تجريبية. ستظهر بيانات حسابك هنا بعد تنفيذ تسجيل الدخول ومزامنة Telegram.",
+                            fontSize = 11.sp, lineHeight = 18.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = .72f)
+                        )
+                    }
+                }
+            }
+        }
+        item {
+            Text("ما الذي سيتوفر هنا؟", fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+        }
+        item {
+            Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                val details = if (title == "جهات الاتصال") listOf(
+                    Triple(Icons.Default.Person, "جهات اتصالك", "الأسماء والصور ومعلومات الحساب"),
+                    Triple(Icons.Default.Search, "البحث عن الأشخاص", "العثور على جهة اتصال بالاسم أو المعرّف"),
+                    Triple(Icons.Default.ChatBubbleOutline, "بدء محادثة", "فتح محادثة حقيقية بعد إكمال الربط")
+                ) else listOf(
+                    Triple(Icons.Default.Call, "سجل المكالمات", "المكالمات الواردة والصادرة والفائتة"),
+                    Triple(Icons.Default.History, "تفاصيل الاتصال", "تاريخ المكالمة ومدتها عند توفر البيانات"),
+                    Triple(Icons.Default.Person, "الانتقال إلى جهة الاتصال", "فتح ملف الشخص المرتبط بالمكالمة")
+                )
+                details.forEach { item ->
+                    Surface(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(15.dp),
+                        color = MaterialTheme.colorScheme.surface
+                    ) {
+                        Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Box(
+                                Modifier.size(39.dp).clip(RoundedCornerShape(12.dp))
+                                    .background(MaterialTheme.colorScheme.primary.copy(alpha = .10f)),
+                                contentAlignment = Alignment.Center
+                            ) { Icon(item.first, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(19.dp)) }
+                            Spacer(Modifier.width(12.dp))
+                            Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                                Text(item.second, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                                Text(item.third, fontSize = 11.sp, color = muted)
+                            }
+                        }
+                    }
+                }
+            }
         }
     }
 }
