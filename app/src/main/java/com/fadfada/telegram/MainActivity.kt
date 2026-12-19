@@ -346,52 +346,96 @@ private fun MenuAction(icon: androidx.compose.ui.graphics.vector.ImageVector, ti
 
 @Composable
 private fun ChatsScreen(modifier: Modifier, filter: String, query: String, primary: Color) {
-    val descriptions = when {
-        query.isNotBlank() -> Triple(Icons.Default.Search, "البحث غير متاح حالياً", "سيعمل البحث في المحادثات والرسائل بعد ربط حساب Telegram.")
-        filter == "مجموعات" -> Triple(Icons.Default.Groups, "مجموعاتك ستظهر هنا", "بعد ربط حساب Telegram ستتمكن من فتح مجموعاتك ومتابعة رسائلها.")
-        filter == "قنوات" -> Triple(Icons.Default.Campaign, "قنواتك ستظهر هنا", "ستظهر القنوات التي تتابعها هنا بعد تسجيل الدخول.")
-        filter == "بوتات" -> Triple(Icons.Default.SmartToy, "محادثات البوتات ستظهر هنا", "ستظهر محادثات البوتات ضمن هذا القسم بعد ربط الحساب.")
-        filter == "غير مقروءة" -> Triple(Icons.Default.MarkChatUnread, "الرسائل غير المقروءة ستظهر هنا", "سيتم تحديد المحادثات غير المقروءة بعد ربط حساب Telegram.")
-        filter == "شخصية" -> Triple(Icons.Default.Person, "محادثاتك الشخصية", "ستظهر محادثاتك الفردية هنا بعد ربط الحساب.")
-        else -> Triple(Icons.Default.ChatBubbleOutline, "مرحباً بك في فضفضة", "مكان واحد لمحادثاتك ومجموعاتك وقنواتك.")
+    val title = when {
+        query.isNotBlank() -> "لا توجد نتائج حتى الآن"
+        filter == "مجموعات" -> "لا توجد مجموعات للعرض"
+        filter == "قنوات" -> "قنواتك ستظهر هنا"
+        filter == "بوتات" -> "محادثات البوتات ستظهر هنا"
+        filter == "غير مقروءة" -> "لا توجد رسائل غير مقروءة"
+        filter == "شخصية" -> "محادثاتك الشخصية ستظهر هنا"
+        else -> "كل محادثاتك في مكان واحد"
     }
-
-    Column(modifier.fillMaxSize()) {
-        Box(Modifier.fillMaxSize().weight(1f), contentAlignment = Alignment.Center) {
-            Column(
-                Modifier.fillMaxWidth().padding(horizontal = 34.dp),
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                Box(
-                    Modifier.size(104.dp).clip(CircleShape)
-                        .background(primary.copy(alpha = .10f)),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(descriptions.first, null, tint = primary, modifier = Modifier.size(48.dp))
+    val subtitle = when {
+        query.isNotBlank() -> "البحث الفعلي يحتاج إلى إكمال ربط Telegram ومزامنة الرسائل."
+        filter == "مجموعات" -> "ستظهر مجموعاتك بعد تفعيل تسجيل الدخول ومزامنة المحادثات."
+        filter == "قنوات" -> "ستظهر القنوات التي تتابعها بعد مزامنة حسابك."
+        filter == "بوتات" -> "ستظهر محادثات البوتات هنا بعد تفعيل الاتصال."
+        filter == "غير مقروءة" -> "سيتم عرض المحادثات غير المقروءة بعد تفعيل مزامنة الرسائل."
+        filter == "شخصية" -> "ستظهر محادثاتك الفردية هنا بعد ربط الحساب."
+        else -> "اربط حسابك لتظهر محادثاتك ورسائلك الحقيقية هنا."
+    }
+    Column(
+        modifier = modifier.fillMaxSize().padding(horizontal = 18.dp, vertical = 14.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp)
+    ) {
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(22.dp),
+            color = MaterialTheme.colorScheme.surface,
+            tonalElevation = 1.dp
+        ) {
+            Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box(
+                        Modifier.size(48.dp).clip(RoundedCornerShape(16.dp))
+                            .background(Brush.linearGradient(listOf(primary, MaterialTheme.colorScheme.secondary))),
+                        contentAlignment = Alignment.Center
+                    ) { Icon(Icons.Default.Forum, null, tint = Color.White, modifier = Modifier.size(25.dp)) }
+                    Spacer(Modifier.width(12.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text("مساحة محادثاتك", fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                        Text("فضفضة تلجرام", fontSize = 12.sp, color = muted)
+                    }
+                    Surface(shape = RoundedCornerShape(30.dp), color = MaterialTheme.colorScheme.error.copy(alpha = .09f)) {
+                        Row(Modifier.padding(horizontal = 10.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Box(Modifier.size(7.dp).clip(CircleShape).background(MaterialTheme.colorScheme.error))
+                            Spacer(Modifier.width(6.dp))
+                            Text("غير متصل", fontSize = 11.sp, color = MaterialTheme.colorScheme.error, fontWeight = FontWeight.Medium)
+                        }
+                    }
                 }
-                Spacer(Modifier.height(22.dp))
-                Text(descriptions.second, fontSize = 20.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
-                Spacer(Modifier.height(9.dp))
-                Text(
-                    descriptions.third,
-                    fontSize = 13.sp,
-                    lineHeight = 21.sp,
-                    color = MaterialTheme.colorScheme.onBackground.copy(alpha = .62f),
-                    textAlign = TextAlign.Center
-                )
-                Spacer(Modifier.height(22.dp))
-                Surface(
-                    color = primary.copy(alpha = .10f),
-                    shape = RoundedCornerShape(12.dp)
+                HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = .12f))
+                Text(title, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                Text(subtitle, fontSize = 13.sp, lineHeight = 21.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = .65f))
+                Row(
+                    Modifier.fillMaxWidth().clip(RoundedCornerShape(13.dp))
+                        .background(primary.copy(alpha = .08f)).padding(12.dp),
+                    verticalAlignment = Alignment.Top
                 ) {
-                    Row(Modifier.padding(horizontal = 13.dp, vertical = 9.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Default.Info, null, tint = primary, modifier = Modifier.size(16.dp))
-                        Spacer(Modifier.width(7.dp))
-                        Text("بانتظار ربط حساب Telegram", color = primary, fontSize = 11.sp, fontWeight = FontWeight.Medium)
+                    Icon(Icons.Default.Info, null, tint = primary, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(9.dp))
+                    Text("هذه النسخة لا تجلب المحادثات الحقيقية بعد. لن نعرض رسائل وهمية أو نُوهمك بأن الحساب متصل.",
+                        fontSize = 11.sp, lineHeight = 17.sp, color = MaterialTheme.colorScheme.onSurface)
+                }
+            }
+        }
+        if (filter == "الكل" && query.isBlank()) {
+            Text("ما الذي سيظهر هنا؟", fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                listOf(
+                    Triple(Icons.Default.Person, "المحادثات الشخصية", "رسائلك مع الأصدقاء وجهات الاتصال"),
+                    Triple(Icons.Default.Groups, "المجموعات", "مجموعاتك ومحادثاتها"),
+                    Triple(Icons.Default.Campaign, "القنوات", "القنوات التي تتابعها"),
+                    Triple(Icons.Default.SmartToy, "البوتات", "محادثاتك مع بوتات Telegram")
+                ).forEach { item ->
+                    Surface(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.surface) {
+                        Row(Modifier.padding(horizontal = 14.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Box(Modifier.size(40.dp).clip(CircleShape).background(primary.copy(alpha = .10f)), contentAlignment = Alignment.Center) {
+                                Icon(item.first, null, tint = primary, modifier = Modifier.size(20.dp))
+                            }
+                            Spacer(Modifier.width(12.dp))
+                            Column {
+                                Text(item.second, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                                Text(item.third, fontSize = 11.sp, color = muted)
+                            }
+                        }
                     }
                 }
             }
         }
+        Spacer(Modifier.weight(1f))
+        Text("لن تظهر أي محادثة حتى يكتمل ربط Telegram ومزامنة البيانات.",
+            Modifier.fillMaxWidth().padding(bottom = 8.dp), textAlign = TextAlign.Center, color = muted, fontSize = 10.sp)
     }
 }
 
