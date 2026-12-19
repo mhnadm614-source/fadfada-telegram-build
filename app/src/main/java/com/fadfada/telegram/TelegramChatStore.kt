@@ -894,7 +894,7 @@ internal object TelegramChatStore {
                         deletedMessageSources.remove(deletedMessageSources.keys.first())
                     }
                     val additions = removed.filterNot { (it.chatId to it.id) in knownIds }
-                        .map { DeletedMessageRecord(it.chatId, it.id, it.date, it.isOutgoing) }
+                        .map { DeletedMessageRecord(it.chatId, it.id, it.date, it.isOutgoing && !it.isChannelPost) }
                     deletedMessages.value = (deletedMessages.value + additions)
                         .sortedWith(compareBy<DeletedMessageRecord> { it.date }.thenBy { it.messageId })
                         .takeLast(2000)
