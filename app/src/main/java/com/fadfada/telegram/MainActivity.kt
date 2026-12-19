@@ -1727,10 +1727,22 @@ private fun ContactsScreen(modifier: Modifier, onOpen: (TelegramContactItem) -> 
         if (visible.isEmpty()) {
             Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(24.dp)) {
-                    Icon(Icons.Default.Contacts, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(42.dp))
+                    Icon(
+                        if (query.isBlank()) Icons.Default.Contacts else Icons.Default.SearchOff,
+                        null,
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(42.dp)
+                    )
                     Spacer(Modifier.height(12.dp))
-                    Text(status, textAlign = TextAlign.Center, color = muted)
-                    TextButton(onClick = { TelegramChatStore.refreshProfile() }) { Text("إعادة تحميل") }
+                    Text(
+                        if (query.isNotBlank() && contacts.isNotEmpty()) "لا توجد نتائج تطابق بحثك."
+                        else status,
+                        textAlign = TextAlign.Center,
+                        color = muted
+                    )
+                    if (query.isBlank() && contacts.isEmpty()) {
+                        TextButton(onClick = { TelegramChatStore.retry() }) { Text("إعادة تحميل جهات الاتصال") }
+                    }
                 }
             }
         } else {
