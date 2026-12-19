@@ -1716,24 +1716,58 @@ private fun ContactsScreen(modifier: Modifier, onOpen: (TelegramContactItem) -> 
     val contacts by TelegramChatStore.contacts
     val status by TelegramChatStore.contactsStatus
     var query by remember { mutableStateOf("") }
-    val visible = contacts.filter { it.title.contains(query, true) || it.username.contains(query, true) || it.phone.contains(query) }
-    Column(modifier.fillMaxSize()) {
+    val visible = contacts.filter {
+        it.title.contains(query, true) || it.username.contains(query, true) || it.phone.contains(query)
+    }
+    Column(modifier.fillMaxSize().padding(horizontal = 14.dp)) {
+        Row(
+            Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 5.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text("جهات الاتصال", fontSize = 23.sp, fontWeight = FontWeight.Bold)
+                Text("الأشخاص المرتبطون بحساب Telegram", fontSize = 11.sp, color = muted)
+            }
+            Surface(
+                shape = RoundedCornerShape(20.dp),
+                color = MaterialTheme.colorScheme.primary.copy(alpha = .09f)
+            ) {
+                Text(
+                    contacts.size.toString(),
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                    color = MaterialTheme.colorScheme.primary,
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 12.sp
+                )
+            }
+        }
         OutlinedTextField(
-            value = query, onValueChange = { query = it },
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 8.dp),
-            placeholder = { Text("ابحث في جهات الاتصال") },
-            leadingIcon = { Icon(Icons.Default.Search, null) }, singleLine = true
+            value = query,
+            onValueChange = { query = it },
+            modifier = Modifier.fillMaxWidth().padding(vertical = 9.dp),
+            placeholder = { Text("ابحث بالاسم أو اسم المستخدم أو الرقم") },
+            leadingIcon = { Icon(Icons.Default.Search, null) },
+            trailingIcon = {
+                if (query.isNotBlank()) {
+                    IconButton(onClick = { query = "" }) { Icon(Icons.Default.Close, "مسح البحث") }
+                }
+            },
+            singleLine = true,
+            shape = RoundedCornerShape(16.dp)
         )
         if (visible.isEmpty()) {
             Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
-                Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(24.dp)) {
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    modifier = Modifier.padding(24.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
                     Icon(
                         if (query.isBlank()) Icons.Default.Contacts else Icons.Default.Search,
                         null,
                         tint = MaterialTheme.colorScheme.primary,
                         modifier = Modifier.size(42.dp)
                     )
-                    Spacer(Modifier.height(12.dp))
                     Text(
                         if (query.isNotBlank() && contacts.isNotEmpty()) "لا توجد نتائج تطابق بحثك."
                         else status,
@@ -1741,27 +1775,59 @@ private fun ContactsScreen(modifier: Modifier, onOpen: (TelegramContactItem) -> 
                         color = muted
                     )
                     if (query.isBlank() && contacts.isEmpty()) {
-                        TextButton(onClick = { TelegramChatStore.retry() }) { Text("إعادة تحميل جهات الاتصال") }
+                        TextButton(onClick = { TelegramChatStore.retry() }) {
+                            Text("إعادة تحميل جهات الاتصال")
+                        }
                     }
                 }
             }
         } else {
-            LazyColumn(Modifier.weight(1f).fillMaxWidth(), contentPadding = PaddingValues(10.dp)) {
+            LazyColumn(
+                Modifier.weight(1f).fillMaxWidth(),
+                contentPadding = PaddingValues(top = 3.dp, bottom = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(7.dp)
+            ) {
                 items(visible.size) { index ->
                     val contact = visible[index]
-                    Row(
-                        Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable { onOpen(contact) }.padding(12.dp),
-                        verticalAlignment = Alignment.CenterVertically
+                    Surface(
+                        modifier = Modifier.fillMaxWidth().clickable { onOpen(contact) },
+                        shape = RoundedCornerShape(17.dp),
+                        color = MaterialTheme.colorScheme.surface,
+                        tonalElevation = 1.dp
                     ) {
-                        Box(Modifier.size(44.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primary.copy(alpha = .12f)), contentAlignment = Alignment.Center) {
-                            Text(contact.title.take(1), color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
+                        Row(
+                            Modifier.fillMaxWidth().padding(horizontal = 13.dp, vertical = 11.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Box(
+                                Modifier.size(47.dp).clip(CircleShape)
+                                    .background(MaterialTheme.colorScheme.primary.copy(alpha = .12f)),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(
+                                    contact.title.trim().take(1).ifBlank { "؟" },
+                                    color = MaterialTheme.colorScheme.primary,
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 18.sp
+                                )
+                            }
+                            Spacer(Modifier.width(12.dp))
+                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                                Text(contact.title, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, maxLines = 1)
+                                Text(
+                                    if (contact.username.isNotBlank()) "@${contact.username}" else contact.phone.ifBlank { "جهة اتصال Telegram" },
+                                    color = muted,
+                                    fontSize = 11.sp,
+                                    maxLines = 1
+                                )
+                            }
+                            Icon(
+                                Icons.Default.ChatBubbleOutline,
+                                null,
+                                tint = MaterialTheme.colorScheme.primary.copy(alpha = .8f),
+                                modifier = Modifier.size(20.dp)
+                            )
                         }
-                        Spacer(Modifier.width(12.dp))
-                        Column(Modifier.weight(1f)) {
-                            Text(contact.title, fontWeight = FontWeight.SemiBold)
-                            Text(if (contact.username.isNotBlank()) "@${contact.username}" else contact.phone, color = muted, fontSize = 12.sp)
-                        }
-                        Icon(Icons.Default.ChatBubbleOutline, null, tint = MaterialTheme.colorScheme.primary)
                     }
                 }
             }
